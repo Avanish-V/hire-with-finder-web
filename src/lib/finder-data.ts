@@ -1,6 +1,7 @@
 export const JOB_TYPES = {
   INTERNSHIP: "Internship",
   FULL_TIME: "Full-time",
+  JOB: "Job",
   PART_TIME: "Part-time",
   CONTRACT: "Contract",
 } as const;
@@ -11,8 +12,26 @@ export const JOB_STATUSES = {
   DRAFT: "Draft",
 } as const;
 
+export const COMPANY_IDENTITY_TYPES = {
+  OWN_COMPANY: "OWN_COMPANY",
+  EXTERNAL_COMPANY: "EXTERNAL_COMPANY",
+} as const;
+
+export const INTERNSHIP_COMPENSATION_TYPES = {
+  PAID: "PAID",
+  UNPAID: "UNPAID",
+} as const;
+
+export const DURATION_UNITS = {
+  MONTHS: "MONTHS",
+  YEARS: "YEARS",
+} as const;
+
 export type JobType = typeof JOB_TYPES[keyof typeof JOB_TYPES];
 export type JobStatus = typeof JOB_STATUSES[keyof typeof JOB_STATUSES];
+export type CompanyIdentityType = typeof COMPANY_IDENTITY_TYPES[keyof typeof COMPANY_IDENTITY_TYPES];
+export type InternshipCompensationType = typeof INTERNSHIP_COMPENSATION_TYPES[keyof typeof INTERNSHIP_COMPENSATION_TYPES];
+export type DurationUnit = typeof DURATION_UNITS[keyof typeof DURATION_UNITS];
 
 export type Job = {
   id: string;
@@ -20,9 +39,16 @@ export type Job = {
   company: string;
   companyName?: string;
   companyLogoUrl?: string;
+  companyWebsite?: string;
+  companyIndustry?: string;
+  companyLocation?: string;
+  companyLinkedInUrl?: string;
+  companySize?: string;
+  companyContactEmail?: string;
+  companyIdentityType?: CompanyIdentityType;
   applyUrl?: string;
   posterType?: "USER_PROFILE" | "COMPANY_PROFILE";
-  postingSource?: "COMPANY_PROFILE" | "MANUAL_POST";
+  postingSource?: "COMPANY_PROFILE" | "MANUAL_POST" | "EXTERNAL_COMPANY";
   isManualPost?: boolean;
   location: string;
   type: JobType;
@@ -33,7 +59,14 @@ export type Job = {
   status: JobStatus;
   description?: string;
   deadline?: string; // ISO-8601 date string (e.g., "2026-12-31")
-  durationMonths?: number; // Duration in months
+  
+  // Internship-specific fields
+  internshipCompensationType?: InternshipCompensationType;
+  durationValue?: number;
+  durationUnit?: DurationUnit;
+  
+  // Legacy field
+  durationMonths?: number;
 };
 
 export const jobs: Job[] = [];

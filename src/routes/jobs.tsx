@@ -260,11 +260,36 @@ function PostJobScreen({
 }) {
   const navigate = useNavigate();
   const editing = Boolean(job);
-  const [selectedType, setSelectedType] = useState<Job["type"]>(job?.type ?? "Internship");
+  
+  // State for opportunity type
+  const [selectedType, setSelectedType] = useState<"Job" | "Internship">(
+    job?.type === "Job" || job?.type === "Full-time" ? "Job" : "Internship"
+  );
+  
+  // State for company identity
+  const [companyIdentityType, setCompanyIdentityType] = useState<"OWN_COMPANY" | "EXTERNAL_COMPANY">(
+    job?.companyIdentityType === "EXTERNAL_COMPANY" ? "EXTERNAL_COMPANY" : "OWN_COMPANY"
+  );
+  
+  // State for internship compensation
+  const [compensationType, setCompensationType] = useState<"PAID" | "UNPAID">(
+    job?.internshipCompensationType === "UNPAID" ? "UNPAID" : "PAID"
+  );
+  
+  // State for duration
+  const [durationValue, setDurationValue] = useState<string>(
+    job?.durationValue?.toString() || ""
+  );
+  const [durationUnit, setDurationUnit] = useState<"MONTHS" | "YEARS">(
+    (job?.durationUnit as "MONTHS" | "YEARS") || "MONTHS"
+  );
+  
   const [hasCompanyProfile, setHasCompanyProfile] = useState<boolean | null>(null);
   const [companyProfileData, setCompanyProfileData] = useState<{ name: string; logoUrl?: string } | null>(null);
   const [checkingCompany, setCheckingCompany] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [externalCompanyLogo, setExternalCompanyLogo] = useState<string | null>(job?.companyLogoUrl || null);
 
   // Check if user has a company profile when component mounts
   useEffect(() => {
@@ -302,12 +327,54 @@ function PostJobScreen({
   }, []);
 
   const handleSubmit = async () => {
-    // Ensure company profile is MUST
-    if (hasCompanyProfile === false || hasCompanyProfile === null) {
+    // For OWN_COMPANY, company profile is MUST
+    if (companyIdentityType === "OWN_COMPANY" && (hasCompanyProfile === false || hasCompanyProfile === null)) {
       toast.error("Company profile is required", {
-        description: "You must create a company profile before you can post an internship or job opening. Company profile is mandatory.",
+        description: "You must create a company profile before you can post under 'My Company'.",
       });
       return;
+    }
+
+    // For EXTERNAL_COMPANY, validate required fields including Apply URL
+    if (companyIdentityType === "EXTERNAL_COMPANY") {
+      const extName = (document.getElementById("ext-company-name") as HTMLInputElement)?.value;
+      const extLocation = (document.getElementById("ext-company-location") as HTMLInputElement)?.value;
+      const extIndustry = (document.getElementById("ext-company-industry") as HTMLInputElement)?.value;
+      const extApplyUrl = (document.getElementById("ext-apply-url") as HTMLInputElement)?.value;
+
+      if (!extName || !externalCompanyLogo || !extLocation || !extIndustry) {
+        toast.error("Missing required external company fields", {
+          description: "Company name, logo, location, and industry are required.",
+        });
+        return;
+      }
+      
+      if (!extApplyUrl) {
+        toast.error("Apply URL is required", {
+          description: "You must provide an application URL for external company opportunities.",
+        });
+        return;
+      }
+    }
+    
+    // For internships, validate compensation and duration
+    if (selectedType === "Internship") {
+      if (compensationType === "PAID") {
+        const stipend = (document.getElementById("job-pay") as HTMLInputElement)?.value;
+        if (!stipend) {
+          toast.error("Stipend required", {
+            description: "Please enter a stipend amount for paid internships.",
+          });
+          return;
+        }
+      }
+      
+      if (!durationValue || parseInt(durationValue) <= 0) {
+        toast.error("Duration required", {
+          description: "Please enter a valid duration for the internship.",
+        });
+        return;
+      }
     }
 
     const title = (document.getElementById("job-title") as HTMLInputElement)?.value;
@@ -316,32 +383,82 @@ function PostJobScreen({
     const skillsRaw = (document.getElementById("job-skills") as HTMLInputElement)?.value;
     const desc = (document.getElementById("job-desc") as HTMLTextAreaElement)?.value;
     const deadline = (document.getElementById("job-deadline") as HTMLInputElement)?.value;
-    const durationMonths = (document.getElementById("job-duration") as HTMLInputElement)?.value;
 
     const skills = skillsRaw ? skillsRaw.split(",").map((s) => s.trim()).filter(Boolean) : ["React"];
 
-    const payload = {
+    const payload: any = {
       title: title || (selectedType === "Internship" ? "Frontend Engineering Intern" : "Software Engineer"),
       type: selectedType,
       location: location || "Remote · India",
-      stipend: stipend || "₹25,000 / mo",
       skills,
       status: "Open" as const,
       description: desc,
-      posterType: "COMPANY_PROFILE" as const,
-      company: companyProfileData?.name || undefined,
+      companyIdentityType,
       deadline: deadline || undefined,
-      durationMonths: durationMonths ? parseInt(durationMonths, 10) : undefined,
     };
+    
+    // Add type-specific fields
+    if (selectedType === "Internship") {
+      payload.internshipCompensationType = compensationType;
+      payload.durationValue = parseInt(durationValue);
+      payload.durationUnit = durationUnit;
+      
+      if (compensationType === "PAID") {
+        payload.stipend = stipend || "₹25,000 / mo";
+      }
+    } else {
+      // Full-time job
+      payload.salary = stipend || "₹10 - ₹15 LPA";
+    }
+
+    // Add company-specific fields
+    if (companyIdentityType === "OWN_COMPANY") {
+      payload.posterType = "COMPANY_PROFILE";
+      payload.company = companyProfileData?.name;
+    } else {
+      // EXTERNAL_COMPANY
+      const extName = (document.getElementById("ext-company-name") as HTMLInputElement)?.value;
+      const extLocation = (document.getElementById("ext-company-location") as HTMLInputElement)?.value;
+      const extIndustry = (document.getElementById("ext-company-industry") as HTMLInputElement)?.value;
+      const extWebsite = (document.getElementById("ext-company-website") as HTMLInputElement)?.value;
+      const extLinkedIn = (document.getElementById("ext-company-linkedin") as HTMLInputElement)?.value;
+      const extSize = (document.getElementById("ext-company-size") as HTMLInputElement)?.value;
+      const extEmail = (document.getElementById("ext-company-email") as HTMLInputElement)?.value;
+      const extApplyUrl = (document.getElementById("ext-apply-url") as HTMLInputElement)?.value;
+
+      payload.externalCompanyName = extName;
+      payload.externalCompanyLogoUrl = externalCompanyLogo;
+      payload.externalCompanyLocation = extLocation;
+      payload.externalCompanyIndustry = extIndustry;
+      payload.externalCompanyWebsite = extWebsite || undefined;
+      payload.externalCompanyLinkedInUrl = extLinkedIn || undefined;
+      payload.externalCompanySize = extSize || undefined;
+      payload.externalCompanyContactEmail = extEmail || undefined;
+      payload.applyUrl = extApplyUrl;
+    }
 
     try {
       setSubmitting(true);
-      await onSubmit(payload as any);
+      await onSubmit(payload);
       onClose();
     } catch (err) {
       console.error("Failed to submit opening:", err);
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleLogoUpload = async (file: File) => {
+    setUploadingLogo(true);
+    try {
+      const url = await uploadToS3(file, "companies/external-logos");
+      setExternalCompanyLogo(url || URL.createObjectURL(file));
+      toast.success("Logo uploaded successfully");
+    } catch (error) {
+      console.error("Logo upload failed:", error);
+      toast.error("Failed to upload logo");
+    } finally {
+      setUploadingLogo(false);
     }
   };
 
@@ -351,7 +468,7 @@ function PostJobScreen({
       description={
         editing
           ? "Changes go live on the Finder board as soon as you save."
-          : "Published roles appear on the Finder board immediately under your verified company profile."
+          : "Published roles appear on the Finder board immediately."
       }
       submitLabel={submitting ? "Saving..." : editing ? "Save changes" : "Publish role"}
       onClose={onClose}
@@ -359,38 +476,11 @@ function PostJobScreen({
       onDelete={onDelete}
       deleteLabel="Delete role"
     >
-      {/* Company Profile Status: Company Profile is MUST */}
+      {/* Company Profile Check */}
       {checkingCompany && (
         <div className="rounded-xl border border-border bg-card p-4 flex items-center gap-2.5 text-sm text-muted-foreground">
           <div className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
           <span>Verifying company profile...</span>
-        </div>
-      )}
-
-      {!checkingCompany && hasCompanyProfile === false && (
-        <div className="rounded-xl border border-destructive/40 bg-destructive/10 p-5">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="size-5 text-destructive shrink-0 mt-0.5" />
-            <div className="flex-1">
-              <h4 className="font-semibold text-destructive text-base">Company Profile Required</h4>
-              <p className="text-sm text-muted-foreground mt-1">
-                You must create a company profile before you can post an internship or job opening. A company profile is mandatory for all listings on Finder.
-              </p>
-              <Button
-                type="button"
-                variant="default"
-                size="sm"
-                onClick={() => {
-                  onClose();
-                  navigate({ to: "/profile" });
-                }}
-                className="mt-3 gap-1.5"
-              >
-                <Building2 className="size-4" />
-                Set up company profile &rarr;
-              </Button>
-            </div>
-          </div>
         </div>
       )}
 
@@ -409,78 +499,423 @@ function PostJobScreen({
               </div>
             )}
             <div className="min-w-0">
-              <p className="text-xs text-muted-foreground font-medium">Posting on behalf of</p>
+              <p className="text-xs text-muted-foreground font-medium">Company profile found</p>
               <h4 className="text-base font-semibold truncate text-foreground">{companyProfileData?.name}</h4>
             </div>
           </div>
           <Badge variant="outline" className="border-success/30 bg-success/10 text-success gap-1 text-xs shrink-0">
-            <CheckCircle2 className="size-3.5" /> Company Profile Verified
+            <CheckCircle2 className="size-3.5" /> Verified
           </Badge>
         </div>
       )}
 
-      <FormSection title="Role basics" hint="What you're hiring for and where.">
+      {/* Company Identity Selection */}
+      {!checkingCompany && (
+        <FormSection 
+          title="Who are you posting this opportunity for?" 
+          hint="Choose the company identity to display on this listing."
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (hasCompanyProfile === false) {
+                  toast.error("Company profile required", {
+                    description: "You must create a company profile first to post under 'My Company'."
+                  });
+                  return;
+                }
+                setCompanyIdentityType("OWN_COMPANY");
+              }}
+              className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+                companyIdentityType === "OWN_COMPANY"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/40"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div className={`rounded-lg p-2 ${
+                  companyIdentityType === "OWN_COMPANY" ? "bg-primary text-primary-foreground" : "bg-secondary"
+                }`}>
+                  <Building2 className="size-5" />
+                </div>
+                <h4 className="font-semibold">My Company</h4>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Post using your registered company profile. {hasCompanyProfile ? "Profile found." : "Requires setup."}
+              </p>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setCompanyIdentityType("EXTERNAL_COMPANY")}
+              className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+                companyIdentityType === "EXTERNAL_COMPANY"
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/40"
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <div className={`rounded-lg p-2 ${
+                  companyIdentityType === "EXTERNAL_COMPANY" ? "bg-primary text-primary-foreground" : "bg-secondary"
+                }`}>
+                  <Globe className="size-5" />
+                </div>
+                <h4 className="font-semibold">Another Company</h4>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Post on behalf of an external company. Enter their details below.
+              </p>
+            </button>
+          </div>
+
+          {companyIdentityType === "OWN_COMPANY" && hasCompanyProfile === false && (
+            <div className="mt-3 rounded-xl border border-warning/40 bg-warning/10 p-4">
+              <div className="flex items-start gap-3">
+                <AlertCircle className="size-5 text-warning shrink-0 mt-0.5" />
+                <div className="flex-1">
+                  <p className="font-medium text-warning text-sm">Company Profile Required</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    You need to create a company profile before posting under "My Company".
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      onClose();
+                      navigate({ to: "/profile" });
+                    }}
+                    className="mt-2"
+                  >
+                    Create Company Profile
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </FormSection>
+      )}
+
+      {/* External Company Form */}
+      {companyIdentityType === "EXTERNAL_COMPANY" && (
+        <FormSection 
+          title="External company details" 
+          hint="Provide information about the company you're posting for."
+        >
+          <div className="space-y-4">
+            {/* Company Logo */}
+            <div className="grid gap-2">
+              <Label htmlFor="ext-company-logo">Company logo *</Label>
+              <div className="flex items-center gap-4">
+                <div className="size-20 rounded-xl border border-border bg-secondary flex items-center justify-center overflow-hidden shrink-0">
+                  {externalCompanyLogo ? (
+                    <img 
+                      src={externalCompanyLogo} 
+                      alt="Company logo" 
+                      className="size-full object-contain"
+                    />
+                  ) : (
+                    <ImageIcon className="size-8 text-muted-foreground" />
+                  )}
+                </div>
+                <div className="flex-1">
+                  <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-secondary">
+                    {uploadingLogo ? (
+                      <>
+                        <div className="size-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                        Uploading...
+                      </>
+                    ) : (
+                      <>
+                        <Upload className="size-4" />
+                        {externalCompanyLogo ? "Change logo" : "Upload logo"}
+                      </>
+                    )}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleLogoUpload(file);
+                        e.target.value = "";
+                      }}
+                      disabled={uploadingLogo}
+                    />
+                  </label>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    PNG, JPG, or WebP. Square format recommended.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Company Name */}
+            <div className="grid gap-2">
+              <Label htmlFor="ext-company-name">Company name *</Label>
+              <Input
+                id="ext-company-name"
+                placeholder="e.g., Acme Corporation"
+                defaultValue={job?.companyName}
+                required
+              />
+            </div>
+
+            {/* Location and Industry */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-location">Location *</Label>
+                <Input
+                  id="ext-company-location"
+                  placeholder="e.g., Bangalore, India"
+                  defaultValue={job?.companyLocation}
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-industry">Industry *</Label>
+                <Input
+                  id="ext-company-industry"
+                  placeholder="e.g., Technology, Finance"
+                  defaultValue={job?.companyIndustry}
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Apply URL - MANDATORY for external companies */}
+            <div className="grid gap-2">
+              <Label htmlFor="ext-apply-url" className="flex items-center gap-2">
+                Apply URL * 
+                <span className="text-xs font-normal text-muted-foreground">(Where applicants should apply)</span>
+              </Label>
+              <Input
+                id="ext-apply-url"
+                type="url"
+                placeholder="https://company.com/careers/apply"
+                defaultValue={job?.applyUrl}
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                This is different from the company website. Provide the specific application page.
+              </p>
+            </div>
+
+            {/* Optional Fields */}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-website">Company website (optional)</Label>
+                <Input
+                  id="ext-company-website"
+                  type="url"
+                  placeholder="https://company.com"
+                  defaultValue={job?.companyWebsite}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Company homepage (optional, different from Apply URL)
+                </p>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-linkedin">LinkedIn URL (optional)</Label>
+                <Input
+                  id="ext-company-linkedin"
+                  type="url"
+                  placeholder="https://linkedin.com/company/..."
+                  defaultValue={job?.companyLinkedInUrl}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-size">Company size (optional)</Label>
+                <Select defaultValue={job?.companySize || ""}>
+                  <SelectTrigger id="ext-company-size">
+                    <SelectValue placeholder="Select size" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="1-10">1-10 employees</SelectItem>
+                    <SelectItem value="11-50">11-50 employees</SelectItem>
+                    <SelectItem value="51-200">51-200 employees</SelectItem>
+                    <SelectItem value="201-500">201-500 employees</SelectItem>
+                    <SelectItem value="500+">500+ employees</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="ext-company-email">Contact email (optional)</Label>
+                <Input
+                  id="ext-company-email"
+                  type="email"
+                  placeholder="contact@company.com"
+                  defaultValue={job?.companyContactEmail}
+                />
+              </div>
+            </div>
+          </div>
+        </FormSection>
+      )}
+
+      {/* Opportunity Type Selection */}
+      <FormSection title="Opportunity type" hint="Choose whether this is a full-time job or internship.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => setSelectedType("Job")}
+            className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+              selectedType === "Job"
+                ? "border-primary bg-primary/5"
+                : "border-border hover:border-primary/40"
+            }`}
+          >
+            <h4 className="font-semibold">Full-time Job</h4>
+            <p className="text-sm text-muted-foreground">
+              Permanent employment position with salary.
+            </p>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedType("Internship")}
+            className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+              selectedType === "Internship"
+                ? "border-primary bg-primary/5"
+                : "border-border hover:border-primary/40"
+            }`}
+          >
+            <h4 className="font-semibold">Internship</h4>
+            <p className="text-sm text-muted-foreground">
+              Temporary position for learning and experience.
+            </p>
+          </button>
+        </div>
+      </FormSection>
+
+      <FormSection title="Role basics" hint="Core details about the position.">
         <div className="grid gap-2">
-          <Label htmlFor="job-title">Role title</Label>
+          <Label htmlFor="job-title">Role title *</Label>
           <Input
             id="job-title"
-            placeholder="Frontend Engineering Intern"
+            placeholder={selectedType === "Job" ? "Software Engineer" : "Frontend Engineering Intern"}
             defaultValue={job?.title}
             required
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2">
-            <Label htmlFor="job-type">Type</Label>
-            <Select
-              defaultValue={selectedType}
-              onValueChange={(v) => setSelectedType(v as Job["type"])}
-            >
-              <SelectTrigger id="job-type">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Internship">Internship</SelectItem>
-                {/* <SelectItem value="Full-time">Full-time</SelectItem>
-                <SelectItem value="Part-time">Part-time</SelectItem>
-                <SelectItem value="Contract">Contract</SelectItem> */}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid gap-2">
             <Label htmlFor="job-location">Location</Label>
             <Input id="job-location" placeholder="Remote · India" defaultValue={job?.location} />
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="job-pay">Stipend / salary (Month)</Label>
-            <Input id="job-pay" placeholder="₹25,000 / mo" defaultValue={job?.stipend} />
-          </div>
-          <div className="grid gap-2">
-            <Label htmlFor="job-duration">Duration (months)</Label>
-            <Input 
-              id="job-duration" 
-              type="number" 
-              placeholder="e.g., 3, 6, 12" 
-              defaultValue={job?.durationMonths}
-              min="1"
-            />
-            <p className="text-xs text-muted-foreground">
-              How long this role will last (optional)
-            </p>
-          </div>
-          <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="job-deadline">Application deadline</Label>
-            <Input 
-              id="job-deadline" 
-              type="date" 
-              defaultValue={job?.deadline}
-            />
-            <p className="text-xs text-muted-foreground">
-              Last date to accept applications (optional)
-            </p>
-          </div>
         </div>
       </FormSection>
+
+      {/* Internship-specific fields */}
+      {selectedType === "Internship" && (
+        <>
+          {/* Paid/Unpaid Selection */}
+          <FormSection title="Compensation" hint="Is this a paid or unpaid internship?">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setCompensationType("PAID")}
+                className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+                  compensationType === "PAID"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40"
+                }`}
+              >
+                <h4 className="font-semibold">Paid</h4>
+                <p className="text-sm text-muted-foreground">
+                  Internship includes stipend/payment.
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setCompensationType("UNPAID")}
+                className={`flex flex-col items-start gap-2 rounded-xl border-2 p-4 text-left transition-all ${
+                  compensationType === "UNPAID"
+                    ? "border-primary bg-primary/5"
+                    : "border-border hover:border-primary/40"
+                }`}
+              >
+                <h4 className="font-semibold">Unpaid</h4>
+                <p className="text-sm text-muted-foreground">
+                  No financial compensation provided.
+                </p>
+              </button>
+            </div>
+
+            {/* Stipend field - only for PAID internships */}
+            {compensationType === "PAID" && (
+              <div className="grid gap-2 mt-4">
+                <Label htmlFor="job-pay">Stipend amount *</Label>
+                <Input 
+                  id="job-pay" 
+                  placeholder="₹25,000 / mo" 
+                  defaultValue={job?.stipend}
+                  required
+                />
+                <p className="text-xs text-muted-foreground">
+                  e.g., ₹20,000 / mo, ₹25,000 / mo
+                </p>
+              </div>
+            )}
+          </FormSection>
+
+          {/* Duration */}
+          <FormSection title="Duration" hint="How long will this internship last?">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label htmlFor="duration-value">Duration *</Label>
+                <Input 
+                  id="duration-value" 
+                  type="number" 
+                  placeholder="e.g., 3, 6, 12" 
+                  value={durationValue}
+                  onChange={(e) => setDurationValue(e.target.value)}
+                  min="1"
+                  required
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="duration-unit">Unit *</Label>
+                <Select value={durationUnit} onValueChange={(val) => setDurationUnit(val as "MONTHS" | "YEARS")}>
+                  <SelectTrigger id="duration-unit">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="MONTHS">Months</SelectItem>
+                    <SelectItem value="YEARS">Years</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              e.g., 3 Months, 6 Months, 1 Year
+            </p>
+          </FormSection>
+        </>
+      )}
+
+      {/* Salary for full-time jobs */}
+      {selectedType === "Job" && (
+        <FormSection title="Compensation" hint="Salary or salary range.">
+          <div className="grid gap-2">
+            <Label htmlFor="job-pay">Salary *</Label>
+            <Input 
+              id="job-pay" 
+              placeholder="₹10 - ₹15 LPA" 
+              defaultValue={job?.stipend}
+              required
+            />
+            <p className="text-xs text-muted-foreground">
+              e.g., ₹10 - ₹15 LPA, ₹20 LPA
+            </p>
+          </div>
+        </FormSection>
+      )}
 
       <FormSection title="Requirements" hint="Skills and the detail candidates need.">
         <div className="grid gap-2">
@@ -498,6 +933,17 @@ function PostJobScreen({
             rows={8} 
             placeholder="What the role involves…" 
             defaultValue={job?.description || ""}
+          />
+        </div>
+      </FormSection>
+
+      <FormSection title="Application deadline" hint="Last date to accept applications (optional).">
+        <div className="grid gap-2">
+          <Label htmlFor="job-deadline">Deadline (optional)</Label>
+          <Input 
+            id="job-deadline" 
+            type="date" 
+            defaultValue={job?.deadline}
           />
         </div>
       </FormSection>

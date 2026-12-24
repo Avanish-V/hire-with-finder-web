@@ -11,9 +11,16 @@ interface BackendJobPayload {
   company?: string;           // legacy / fallback
   companyName?: string;
   companyLogoUrl?: string;
+  companyWebsite?: string;
+  companyIndustry?: string;
+  companyLocation?: string;
+  companyLinkedInUrl?: string;
+  companySize?: string;
+  companyContactEmail?: string;
+  companyIdentityType?: string;
   applyUrl?: string;
-  posterType?: string;        // always "COMPANY_PROFILE" from backend
-  postingSource?: string;     // always "COMPANY_PROFILE" from backend
+  posterType?: string;        
+  postingSource?: string;     
   companyInfo?: {
     id?: string;
     name?: string;
@@ -37,7 +44,15 @@ interface BackendJobPayload {
   description?: string;
   recruiterUid?: string;
   deadline?: string;
+  
+  // Internship-specific fields
+  internshipCompensationType?: string;
+  durationValue?: number;
+  durationUnit?: string;
+  
+  // Legacy field
   durationMonths?: number;
+  
   [key: string]: unknown;
 }
 
@@ -53,19 +68,18 @@ function mapBackendJob(raw: BackendJobPayload): Job {
   }
 
   const companyName =
-    raw.companyInfo?.name ||
     raw.companyName ||
+    raw.companyInfo?.name ||
     raw.company ||
     "Finder";
 
   const companyLogoUrl =
-    raw.companyInfo?.logoUrl ||
     raw.companyLogoUrl ||
+    raw.companyInfo?.logoUrl ||
     undefined;
 
   const applyUrl =
     raw.applyUrl ||
-    raw.companyInfo?.website ||
     undefined;
 
   return {
@@ -74,9 +88,16 @@ function mapBackendJob(raw: BackendJobPayload): Job {
     company: companyName,
     companyName,
     companyLogoUrl,
+    companyWebsite: raw.companyWebsite || raw.companyInfo?.website,
+    companyIndustry: raw.companyIndustry || raw.companyInfo?.industry,
+    companyLocation: raw.companyLocation || raw.companyInfo?.city,
+    companyLinkedInUrl: raw.companyLinkedInUrl,
+    companySize: raw.companySize,
+    companyContactEmail: raw.companyContactEmail,
+    companyIdentityType: (raw.companyIdentityType as any) || "OWN_COMPANY",
     applyUrl,
     posterType: "COMPANY_PROFILE",
-    postingSource: "COMPANY_PROFILE",
+    postingSource: raw.postingSource || "COMPANY_PROFILE",
     isManualPost: false,
     location: raw.location || "Remote",
     type: raw.type || "Internship",
@@ -92,6 +113,9 @@ function mapBackendJob(raw: BackendJobPayload): Job {
     status: raw.status || "Open",
     description: raw.description || "",
     deadline: raw.deadline || undefined,
+    internshipCompensationType: (raw.internshipCompensationType as any) || undefined,
+    durationValue: raw.durationValue || undefined,
+    durationUnit: (raw.durationUnit as any) || undefined,
     durationMonths: raw.durationMonths || undefined,
   };
 }
