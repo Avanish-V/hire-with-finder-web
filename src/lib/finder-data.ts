@@ -123,6 +123,23 @@ export const defaultModules: SessionModule[] = [];
 
 export const sessions: LiveSession[] = [];
 
+export type ApplicantStage =
+  | "Applied"
+  | "Pending"
+  | "Reviewing"
+  | "Shortlisted"
+  | "Selected"
+  | "Rejected";
+
+export const APPLICANT_STAGES: ApplicantStage[] = [
+  "Applied",
+  "Pending",
+  "Reviewing",
+  "Shortlisted",
+  "Selected",
+  "Rejected",
+];
+
 export type Applicant = {
   id: string;
   name: string;
@@ -132,21 +149,23 @@ export type Applicant = {
   kind: "Job" | "Session";
   applied: string;
   match: number;
-  stage: "New" | "Shortlisted" | "Interview" | "Hired" | "Rejected";
+  stage: ApplicantStage;
   email: string;
   phone?: string;
   externalUserId?: string | null;
   avatarUrl?: string | null;
+  resumeUrl?: string | null;
 };
 
 export const applicants: Applicant[] = [];
 
 export const stageTone: Record<Applicant["stage"], string> = {
-  New: "bg-muted text-muted-foreground",
-  Shortlisted: "bg-warning/15 text-warning",
-  Interview: "bg-chart-4/15 text-chart-4",
-  Hired: "bg-success/15 text-success",
-  Rejected: "bg-destructive/15 text-destructive",
+  Applied: "border border-blue-200 bg-blue-50 text-blue-700",
+  Pending: "border border-slate-200 bg-slate-100 text-slate-700",
+  Reviewing: "border border-violet-200 bg-violet-50 text-violet-700",
+  Shortlisted: "border border-amber-200 bg-amber-50 text-amber-700",
+  Selected: "border border-emerald-200 bg-emerald-50 text-emerald-700",
+  Rejected: "border border-rose-200 bg-rose-50 text-rose-700",
 };
 
 export type CandidateEducation = {

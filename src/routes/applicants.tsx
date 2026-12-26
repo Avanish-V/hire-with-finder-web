@@ -24,21 +24,21 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { stageTone, type Applicant } from "@/lib/finder-data";
-import { getApplicants } from "@/services/applicantsService";
+import { APPLICANT_STAGES, stageTone, type Applicant } from "@/lib/finder-data";
+import { getApplicants, updateApplicantStage } from "@/services/applicantsService";
 import { downloadCsvFile } from "@/services/sessionsService";
 import { CandidateProfileScreen } from "@/components/CandidateProfile";
 
 export const Route = createFileRoute("/applicants")({
   head: () => ({
     meta: [
-      { title: "Applicants & Enrollments — Finder" },
+      { title: "Applicants & Enrollments — Collabbit Pro" },
       {
         name: "description",
         content:
           "See who applied to each job post or enrolled in a live skill session, and move them through your hiring pipeline.",
       },
-      { property: "og:title", content: "Applicants & Enrollments — Finder" },
+      { property: "og:title", content: "Applicants & Enrollments — Collabbit Pro" },
       {
         property: "og:description",
         content: "Full pipeline management for job applicants and session enrollees.",
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/applicants")({
   component: ApplicantsPage,
 });
 
-const stages: Applicant["stage"][] = ["New", "Shortlisted", "Interview", "Hired", "Rejected"];
+const stages = APPLICANT_STAGES;
 
 function ApplicantsPage() {
   const [applicantsList, setApplicantsList] = useState<Applicant[]>([]);
@@ -139,9 +139,16 @@ function ApplicantsPage() {
         }
       />
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
         {stages.map((s) => (
-          <div key={s} className="panel p-4">
+          <button
+            key={s}
+            type="button"
+            onClick={() => setStage(stage === s ? "all" : s)}
+            className={`panel p-4 text-left transition-all ${
+              stage === s ? "border-[#2563EB] ring-2 ring-[#2563EB]/15" : "hover:border-[#CBD5E1]"
+            }`}
+          >
             <p className="text-eyebrow">{s}</p>
             {loading ? (
               <Skeleton className="mt-2 h-8 w-12" />
@@ -150,7 +157,7 @@ function ApplicantsPage() {
                 {applicantsList.filter((a) => a.stage === s).length}
               </p>
             )}
-          </div>
+          </button>
         ))}
       </div>
 
@@ -239,9 +246,36 @@ function ApplicantsPage() {
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">{a.applied}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary" className={stageTone[a.stage]}>
-                      {a.stage}
-                    </Badge>
+                    <Select
+                      value={a.stage}
+                      onValueChange={async (val) => {
+                        const nextStage = val as Applicant["stage"];
+                        const prevStage = a.stage;
+                        setApplicantsList((prev) =>
+                          prev.map((item) => (item.id === a.id ? { ...item, stage: nextStage } : item)),
+                        );
+                        const ok = await updateApplicantStage(a.id, nextStage);
+                        if (ok) {
+                          toast.success(`${a.name} moved to ${nextStage}`);
+                        } else {
+                          setApplicantsList((prev) =>
+                            prev.map((item) => (item.id === a.id ? { ...item, stage: prevStage } : item)),
+                          );
+                          toast.error("Failed to update status.");
+                        }
+                      }}
+                    >
+                      <SelectTrigger className={`h-8 w-32 text-xs font-medium ${stageTone[a.stage]}`}>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {stages.map((s) => (
+                          <SelectItem key={s} value={s} className="text-xs">
+                            {s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </TableCell>
                   <TableCell>
                     <div className="flex justify-end gap-1">

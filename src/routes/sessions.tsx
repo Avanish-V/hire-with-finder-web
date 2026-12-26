@@ -45,6 +45,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
+import { Skeleton } from "@/components/ui/skeleton";
 import { FullScreenComposer, FormSection } from "@/components/FullScreenComposer";
 import { PeopleList, peopleFor } from "@/components/PeopleList";
 
@@ -87,7 +88,6 @@ import {
 } from "@/services/sessionsService";
 import {
   type Instructor,
-  DEFAULT_INSTRUCTORS,
   getInstructors,
   createInstructor,
   updateInstructor,
@@ -97,13 +97,13 @@ import {
 export const Route = createFileRoute("/sessions")({
   head: () => ({
     meta: [
-      { title: "Live Skill Sessions — Finder" },
+      { title: "Live Skill Sessions — Collabbit Pro" },
       {
         name: "description",
         content:
           "Publish live online skill sessions hosted on Google Meet and track enrollments in real time.",
       },
-      { property: "og:title", content: "Live Skill Sessions — Finder" },
+      { property: "og:title", content: "Live Skill Sessions — Collabbit Pro" },
       {
         property: "og:description",
         content: "Schedule live Meet sessions like courses and manage enrollments.",
@@ -114,9 +114,9 @@ export const Route = createFileRoute("/sessions")({
 });
 
 const statusTone: Record<LiveSession["status"], string> = {
-  "Live now": "bg-live/15 text-live",
-  Scheduled: "bg-primary/15 text-primary",
-  Completed: "bg-muted text-muted-foreground",
+  "Live now": "border-rose-200 bg-rose-50 text-rose-700",
+  Scheduled: "border-[#BFDBFE] bg-[#EFF6FF] text-[#2563EB]",
+  Completed: "border-[#E2E8F0] bg-[#F1F5F9] text-[#64748B]",
 };
 
 function ThumbBanner({ s, className }: { s: LiveSession; className?: string }) {
@@ -131,9 +131,9 @@ function ThumbBanner({ s, className }: { s: LiveSession; className?: string }) {
   }
   return (
     <div
-      className={`grid w-full place-items-center bg-gradient-to-br from-primary/20 via-secondary to-chart-4/20 ${className ?? "h-36"}`}
+      className={`grid w-full place-items-center bg-gradient-to-br from-[#EFF6FF] via-[#F8FAFC] to-[#E0E7FF] ${className ?? "h-36"}`}
     >
-      <span className="font-display text-2xl font-semibold text-muted-foreground">
+      <span className="font-display text-2xl font-semibold text-[#2563EB]/70">
         {s.title.slice(0, 1)}
       </span>
     </div>
@@ -162,26 +162,35 @@ function SessionCard({
   const isJoinEnabled = s.isJoinLinkEnabled !== false;
 
   return (
-    <article className="panel overflow-hidden transition-all duration-200 hover:border-primary/30">
-      <div className="relative">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_0_rgba(15,23,42,0.04)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.18)]">
+      <div className="relative border-b border-[#F1F5F9]">
         <ThumbBanner s={s} />
-        <div className="absolute inset-x-0 top-0 flex items-center justify-between p-3">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <Badge variant="secondary" className={statusTone[s.status] || "bg-secondary"}>
+        <div className="absolute inset-x-0 top-0 flex items-center justify-between gap-2 p-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge
+              variant="outline"
+              className={`text-[11px] font-medium shadow-xs ${statusTone[s.status] || "border-[#E2E8F0] bg-white text-[#475569]"}`}
+            >
               {s.status === "Live now" && (
-                <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-live" />
+                <span className="mr-1.5 inline-block size-1.5 animate-pulse rounded-full bg-rose-600" />
               )}
               {s.status}
             </Badge>
             {!isJoinEnabled && (
-              <Badge variant="outline" className="border-amber-500/50 bg-background/90 text-amber-500 backdrop-blur-xs text-[11px] gap-1 px-2 font-medium">
+              <Badge
+                variant="outline"
+                className="gap-1 border-amber-200 bg-white/95 px-2 text-[11px] font-medium text-amber-700 backdrop-blur-xs"
+              >
                 <Link2Off className="size-3" /> Link Disabled
               </Badge>
             )}
           </div>
           {totalHeadings > 0 && (
-            <Badge variant="secondary" className="bg-background/80 backdrop-blur-xs font-normal text-xs">
-              <Layers className="size-3 mr-1" />
+            <Badge
+              variant="outline"
+              className="border-[#E2E8F0] bg-white/95 text-[11px] font-medium text-[#475569] backdrop-blur-xs"
+            >
+              <Layers className="mr-1 size-3 text-[#2563EB]" />
               {totalHeadings} {totalHeadings === 1 ? "Heading" : "Headings"}
               {totalTopics > 0 ? ` · ${totalTopics} Topics` : ""}
             </Badge>
@@ -189,86 +198,92 @@ function SessionCard({
         </div>
       </div>
 
-      <div className="p-5">
-        <h3 className="line-clamp-1 text-lg font-semibold">{s.title}</h3>
-        <div className="mt-1.5 flex items-center gap-2">
-          {s.instructor?.imageUrl ? (
-            <img
-              src={s.instructor.imageUrl}
-              alt={s.instructor.name || s.host}
-              className="size-4.5 rounded-full object-cover border border-border shrink-0"
-            />
-          ) : (
-            <div className="grid size-4.5 place-items-center rounded-full bg-primary/15 text-[9px] font-bold text-primary shrink-0">
-              {(s.instructor?.name || s.host).slice(0, 1).toUpperCase()}
+      <div className="flex flex-1 flex-col justify-between p-5">
+        <div>
+          <h3 className="line-clamp-1 font-display text-base font-semibold text-[#0F172A]">
+            {s.title}
+          </h3>
+          <div className="mt-1.5 flex items-center gap-2">
+            {s.instructor?.imageUrl ? (
+              <img
+                src={s.instructor.imageUrl}
+                alt={s.instructor.name || s.host}
+                className="size-5 shrink-0 rounded-full border border-[#E2E8F0] object-cover"
+              />
+            ) : (
+              <div className="grid size-5 shrink-0 place-items-center rounded-full bg-[#EFF6FF] text-[10px] font-bold text-[#2563EB]">
+                {(s.instructor?.name || s.host).slice(0, 1).toUpperCase()}
+              </div>
+            )}
+            <span className="truncate text-xs font-medium text-[#475569]">
+              {s.instructor?.name || s.host}
+            </span>
+            <span className="text-xs text-[#CBD5E1]">•</span>
+            <span className="shrink-0 text-xs text-[#64748B]">{s.level}</span>
+          </div>
+
+          <div className="mt-4 space-y-1.5 text-xs text-[#64748B]">
+            <div className="flex items-center gap-2">
+              <Calendar className="size-3.5 shrink-0 text-[#94A3B8]" />
+              <span>{s.date}</span>
             </div>
-          )}
-          <span className="text-sm text-muted-foreground truncate font-medium">
-            {s.instructor?.name || s.host}
-          </span>
-          <span className="text-muted-foreground/40 text-xs">•</span>
-          <span className="text-xs text-muted-foreground shrink-0">{s.level}</span>
-        </div>
+            <div className="flex items-center gap-2">
+              <Clock className="size-3.5 shrink-0 text-[#94A3B8]" />
+              <span>
+                {s.time} · {s.duration}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Users className="size-3.5 shrink-0 text-[#94A3B8]" />
+              <span>
+                {s.enrolled}/{s.seats} enrolled ({pct}%)
+              </span>
+            </div>
+          </div>
 
-        <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground">
-          <span className="flex items-center gap-1.5">
-            <Calendar className="size-3.5" /> {s.date}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Clock className="size-3.5" /> {s.time} · {s.duration}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <Users className="size-3.5" /> {s.enrolled}/{s.seats}
-          </span>
-        </div>
+          <div className="mt-3">
+            <Progress value={pct} className="h-1.5 bg-[#F1F5F9]" />
+          </div>
 
-        <div className="mt-4">
-          <Progress value={pct} className="h-1.5" />
-          <p className="mt-1.5 text-xs text-muted-foreground">{pct}% of seats filled</p>
-        </div>
-
-        {isJoinEnabled ? (
-          <button
-            type="button"
-            onClick={() => toast.success("Meet link copied", { description: s.meetLink })}
-            className="mt-4 flex w-full items-center gap-2 rounded-lg border border-border bg-secondary/50 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:border-primary/40"
-          >
-            <Video className="size-3.5 shrink-0 text-primary" />
-            <span className="truncate">{s.meetLink}</span>
-            <Copy className="ml-auto size-3.5" />
-          </button>
-        ) : (
-          <div className="mt-4 flex w-full items-center justify-between gap-2 rounded-lg border border-dashed border-amber-500/40 bg-amber-500/5 px-3 py-2 text-left text-xs text-amber-600 dark:text-amber-400">
-            <div className="flex items-center gap-2 truncate">
-              <Link2Off className="size-3.5 shrink-0 text-amber-500" />
+          {isJoinEnabled ? (
+            <button
+              type="button"
+              onClick={() => toast.success("Meet link copied", { description: s.meetLink })}
+              className="mt-4 flex w-full items-center gap-2 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-left text-xs text-[#475569] transition-colors hover:border-[#BFDBFE] hover:bg-[#EFF6FF]/50"
+            >
+              <Video className="size-3.5 shrink-0 text-[#2563EB]" />
+              <span className="truncate">{s.meetLink}</span>
+              <Copy className="ml-auto size-3.5 shrink-0 text-[#94A3B8]" />
+            </button>
+          ) : (
+            <div className="mt-4 flex w-full items-center gap-2 rounded-lg border border-dashed border-amber-300 bg-amber-50/70 px-3 py-2 text-left text-xs text-amber-700">
+              <Link2Off className="size-3.5 shrink-0 text-amber-600" />
               <span className="truncate">Join link disabled for candidates</span>
             </div>
-            {onToggleJoinLink && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onToggleJoinLink();
-                }}
-                className="shrink-0 font-medium text-primary hover:underline"
-              >
-                Enable
-              </button>
-            )}
-          </div>
-        )}
+          )}
+        </div>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex items-center gap-2 border-t border-[#F1F5F9] pt-4">
           <Button
-            className="flex-1"
-            variant={s.status === "Live now" ? "default" : "outline"}
+            size="sm"
+            className={
+              s.status === "Live now"
+                ? "flex-1 bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.38)] hover:bg-[#1D4ED8]"
+                : "flex-1 bg-[#EFF6FF] font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white"
+            }
+            variant="ghost"
             onClick={onOpen}
           >
             {s.status === "Live now" ? "Join Meet" : "Open session"}
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label="Session actions">
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label="Session actions"
+                className="size-8 shrink-0 text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
+              >
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -291,7 +306,7 @@ function SessionCard({
               </DropdownMenuItem>
               {onExport && (
                 <DropdownMenuItem onSelect={onExport} className="gap-2 cursor-pointer">
-                  <Download className="size-3.5 text-primary" /> Export enrollees (CSV)
+                  <Download className="size-3.5 text-[#2563EB]" /> Export enrollees (CSV)
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem
@@ -406,28 +421,6 @@ function FullScreenSession({
         </Badge>
         <p className="truncate font-medium">{s.title}</p>
         <div className="ml-auto flex items-center gap-2">
-          {onToggleJoinLink && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={onToggleJoinLink}
-              className={
-                s.isJoinLinkEnabled === false
-                  ? "border-amber-500/50 text-amber-500 hover:bg-amber-500/10"
-                  : "border-emerald-500/50 text-emerald-500 hover:bg-emerald-500/10"
-              }
-            >
-              {s.isJoinLinkEnabled === false ? (
-                <>
-                  <Link2Off className="size-4 mr-1.5" /> Enable join link
-                </>
-              ) : (
-                <>
-                  <Link2 className="size-4 mr-1.5" /> Join link active
-                </>
-              )}
-            </Button>
-          )}
           <Button
             variant="outline"
             size="sm"
@@ -1160,7 +1153,7 @@ function NewSessionScreen({
     toast.success(editing ? "Skill course updated" : "Skill course published", {
       description: editing
         ? "Enrollees will see updated schedule and live link."
-        : "Schedule and Meet link are live on Finder.",
+        : "Schedule and Meet link are live on Collabbit Pro.",
     });
   };
 
@@ -2190,74 +2183,61 @@ function InstructorCard({
   onDelete: () => void;
 }) {
   return (
-    <article className="panel p-5 flex flex-col gap-4 transition-all duration-200 hover:border-primary/30 hover:shadow-md group">
-      <div className="flex items-start gap-4">
-        {/* Avatar */}
-        <div className="size-16 shrink-0 overflow-hidden rounded-full border-2 border-border bg-gradient-to-br from-primary/20 via-secondary to-chart-4/20 flex items-center justify-center">
-          {instructor.imageUrl ? (
-            <img
-              src={instructor.imageUrl}
-              alt={instructor.name}
-              className="size-full object-cover"
-            />
-          ) : (
-            <span className="text-2xl font-bold text-primary/60 select-none">
-              {instructor.name.slice(0, 1).toUpperCase()}
+    <article className="flex flex-col justify-between rounded-xl border border-[#E2E8F0] bg-white p-5 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)] transition-all duration-150 hover:border-[#BFDBFE] hover:shadow-[0_8px_24px_-12px_rgba(37,99,235,0.18)]">
+      <div>
+        <div className="flex items-center gap-3.5">
+          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#E2E8F0] bg-[#EFF6FF]">
+            {instructor.imageUrl ? (
+              <img
+                src={instructor.imageUrl}
+                alt={instructor.name}
+                className="size-full object-cover"
+              />
+            ) : (
+              <span className="select-none font-display text-lg font-bold text-[#2563EB]">
+                {instructor.name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-1 font-display text-base font-semibold text-[#0F172A]">
+              {instructor.name}
+            </h3>
+            <span className="mt-1 inline-flex items-center gap-1 rounded-md bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-medium text-[#2563EB]">
+              <GraduationCap className="size-3 shrink-0" /> Instructor
             </span>
+          </div>
+        </div>
+
+        <div className="mt-4">
+          {instructor.bio ? (
+            <p className="line-clamp-3 text-xs leading-relaxed text-[#64748B]">
+              {instructor.bio}
+            </p>
+          ) : (
+            <p className="text-xs italic text-[#94A3B8]">No bio added yet.</p>
           )}
         </div>
-
-        <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-base leading-tight line-clamp-1">{instructor.name}</h3>
-          <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-            <GraduationCap className="size-3.5 text-primary shrink-0" /> Instructor
-          </p>
-        </div>
-
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8 opacity-0 group-hover:opacity-100 transition-opacity"
-              aria-label="Instructor actions"
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onEdit} className="gap-2">
-              <Pencil className="size-3.5" /> Edit instructor
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={onDelete}
-              className="gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
-            >
-              <Trash2 className="size-3.5" /> Delete instructor
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
 
-      {instructor.bio ? (
-        <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">
-          {instructor.bio}
-        </p>
-      ) : (
-        <p className="text-xs italic text-muted-foreground/60">No bio added yet.</p>
-      )}
-
-      <div className="flex gap-2 mt-auto pt-2 border-t border-border/50">
-        <Button variant="outline" size="sm" className="flex-1 gap-1.5" onClick={onEdit}>
+      <div className="mt-5 flex items-center gap-2 border-t border-[#F1F5F9] pt-4">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-8 flex-1 gap-1.5 bg-[#EFF6FF] text-xs font-semibold text-[#2563EB] hover:bg-[#2563EB] hover:text-white"
+          onClick={onEdit}
+        >
           <Pencil className="size-3.5" /> Edit
         </Button>
         <Button
           variant="ghost"
-          size="sm"
-          className="text-destructive hover:bg-destructive/10 hover:text-destructive gap-1.5"
+          size="icon"
+          aria-label={`Delete ${instructor.name}`}
+          className="size-8 shrink-0 text-[#64748B] hover:bg-destructive/10 hover:text-destructive"
           onClick={onDelete}
         >
-          <Trash2 className="size-3.5" /> Delete
+          <Trash2 className="size-3.5" />
         </Button>
       </div>
     </article>
@@ -2334,14 +2314,14 @@ function InstructorsTab({
   return (
     <div className="space-y-6">
       {/* Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+      <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="relative max-w-md flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#94A3B8]" />
           <Input
-            placeholder="Search instructors by name or bio…"
+            placeholder="Search instructors by name or bio..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="border-[#E2E8F0] bg-white pl-9"
           />
         </div>
         <Button
@@ -2349,7 +2329,7 @@ function InstructorsTab({
             setEditTarget(null);
             setModalOpen(true);
           }}
-          className="gap-2 shadow-xs shrink-0"
+          className="shrink-0 gap-2 bg-[#2563EB] px-4 font-medium text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.38)] transition-all hover:bg-[#1D4ED8] hover:shadow-[0_6px_20px_rgba(37,99,235,0.48)]"
         >
           <UserPlus className="size-4" />
           Add instructor
@@ -2358,12 +2338,14 @@ function InstructorsTab({
 
       {/* Grid */}
       {instructors.length === 0 ? (
-        <div className="panel py-20 text-center px-6">
-          <div className="mx-auto mb-4 size-14 rounded-2xl bg-primary/10 grid place-items-center">
-            <GraduationCap className="size-7 text-primary" />
+        <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white px-6 py-16 text-center">
+          <div className="mx-auto mb-4 grid size-12 place-items-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+            <GraduationCap className="size-6" />
           </div>
-          <h3 className="text-lg font-semibold">No instructors yet</h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-sm mx-auto">
+          <h3 className="font-display text-base font-semibold text-[#0F172A]">
+            No instructors yet
+          </h3>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-[#64748B]">
             Add instructors with their name, photo, and bio to build your teaching roster.
           </p>
           <Button
@@ -2371,14 +2353,14 @@ function InstructorsTab({
               setEditTarget(null);
               setModalOpen(true);
             }}
-            className="mt-6 gap-2"
+            className="mt-6 gap-2 bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.38)] hover:bg-[#1D4ED8]"
           >
             <UserPlus className="size-4" /> Add first instructor
           </Button>
         </div>
       ) : filtered.length === 0 ? (
-        <div className="panel py-14 text-center px-6">
-          <p className="text-sm text-muted-foreground">No instructors match your search.</p>
+        <div className="rounded-xl border border-[#E2E8F0] bg-white px-6 py-14 text-center">
+          <p className="text-sm text-[#64748B]">No instructors match your search.</p>
         </div>
       ) : (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -2449,7 +2431,7 @@ function InstructorsTab({
 // ─── Sessions Page ───────────────────────────────────────────────────────────
 function SessionsPage() {
   const [sessionsList, setSessionsList] = useState<LiveSession[]>([]);
-  const [instructors, setInstructors] = useState<Instructor[]>(DEFAULT_INSTRUCTORS);
+  const [instructors, setInstructors] = useState<Instructor[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedLevel, setSelectedLevel] = useState<string>("All");
@@ -2468,7 +2450,7 @@ function SessionsPage() {
         }
       }),
       getInstructors().then((data) => {
-        if (isMounted && data.length > 0) {
+        if (isMounted) {
           setInstructors(data);
         }
       }),
@@ -2556,49 +2538,120 @@ function SessionsPage() {
     return matchesSearch && matchesLevel;
   });
 
+  const liveCount = sessionsList.filter((s) => s.status === "Live now").length;
+  const scheduledCount = sessionsList.filter((s) => s.status === "Scheduled").length;
+  const totalEnrolled = sessionsList.reduce((sum, s) => sum + (s.enrolled || 0), 0);
+
   return (
-    <>
-      <PageHeader
-        eyebrow="Live Sessions"
-        title="Live Skill Sessions"
-        description="Schedule live Meet sessions and manage your instructor roster."
-        action={
-          activeTab === "sessions" ? (
-            <Button onClick={() => setComposing(true)} className="gap-2 shadow-xs">
-              <Plus className="size-4" />
-              <span>Schedule session</span>
-            </Button>
-          ) : undefined
-        }
-      />
+    <div className="w-full space-y-6">
+      {/* Header Card */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#E2E8F0] bg-white px-6 py-5 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#2563EB]">
+            Live Sessions
+          </p>
+          <h1 className="mt-1 font-display text-2xl font-semibold text-[#0F172A] sm:text-3xl">
+            Live Skill Sessions
+          </h1>
+          <p className="mt-1 text-sm text-[#64748B]">
+            Schedule live Meet sessions, manage candidate access, and organize your instructor roster.
+          </p>
+        </div>
+        {activeTab === "sessions" && (
+          <Button
+            onClick={() => setComposing(true)}
+            className="gap-2 bg-[#2563EB] px-4 font-medium text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.38)] transition-all hover:bg-[#1D4ED8] hover:shadow-[0_6px_20px_rgba(37,99,235,0.48)]"
+          >
+            <Plus className="size-4" />
+            <span>Schedule session</span>
+          </Button>
+        )}
+      </div>
 
       <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as "sessions" | "instructors")} className="space-y-6">
-        <TabsList className="w-full sm:w-auto">
-          <TabsTrigger value="sessions" className="gap-2">
-            <Layers className="size-4" /> Sessions
+        <TabsList className="h-auto w-full justify-start gap-1 rounded-lg border border-[#E2E8F0] bg-white p-1 sm:w-auto">
+          <TabsTrigger
+            value="sessions"
+            className="gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-[#EFF6FF] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-none"
+          >
+            <Layers className="size-4" /> Sessions ({sessionsList.length})
           </TabsTrigger>
-          <TabsTrigger value="instructors" className="gap-2">
-            <GraduationCap className="size-4" /> Instructors
+          <TabsTrigger
+            value="instructors"
+            className="gap-2 rounded-md px-3.5 py-1.5 text-xs font-medium data-[state=active]:bg-[#EFF6FF] data-[state=active]:text-[#2563EB] data-[state=active]:shadow-none"
+          >
+            <GraduationCap className="size-4" /> Instructors ({instructors.length})
           </TabsTrigger>
         </TabsList>
 
         {/* ── Sessions Tab ── */}
-        <TabsContent value="sessions" className="space-y-6 mt-0">
-          <div className="flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+        <TabsContent value="sessions" className="mt-0 space-y-6">
+          {/* Quick Stats */}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[#64748B]">Total sessions</span>
+                <span className="grid size-8 place-items-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                  <Layers className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
+                {loading ? "—" : sessionsList.length}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[#64748B]">Live now</span>
+                <span className="grid size-8 place-items-center rounded-lg bg-rose-50 text-rose-600">
+                  <PlayCircle className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
+                {loading ? "—" : liveCount}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[#64748B]">Scheduled</span>
+                <span className="grid size-8 place-items-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                  <Calendar className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
+                {loading ? "—" : scheduledCount}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium text-[#64748B]">Total enrolled</span>
+                <span className="grid size-8 place-items-center rounded-lg bg-[#EFF6FF] text-[#2563EB]">
+                  <Users className="size-4" />
+                </span>
+              </div>
+              <p className="mt-2 font-display text-2xl font-semibold text-[#0F172A]">
+                {loading ? "—" : totalEnrolled}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
+            <div className="relative max-w-md flex-1">
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#94A3B8]" />
               <Input
                 placeholder="Search sessions by title, host or tags..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="border-[#E2E8F0] bg-white pl-9"
               />
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground whitespace-nowrap">Filter by level:</span>
+              <span className="whitespace-nowrap text-xs text-[#64748B]">Filter by level:</span>
               <Select value={selectedLevel} onValueChange={setSelectedLevel}>
-                <SelectTrigger className="w-36">
+                <SelectTrigger className="w-36 border-[#E2E8F0] bg-white">
                   <SelectValue placeholder="All Levels" />
                 </SelectTrigger>
                 <SelectContent>
@@ -2612,28 +2665,47 @@ function SessionsPage() {
           </div>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-16 text-muted-foreground">
-              <Loader2 className="size-8 animate-spin text-primary mb-3" />
-              <p className="text-sm">Loading your live sessions...</p>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white shadow-[0_1px_3px_0_rgba(15,23,42,0.04)]"
+                >
+                  <Skeleton className="h-36 w-full rounded-none" />
+                  <div className="space-y-3 p-5">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-1.5 w-full" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
+                </div>
+              ))}
             </div>
           ) : filteredSessions.length === 0 ? (
-            <div className="panel text-center py-16 px-4">
-              <Layers className="size-12 mx-auto text-muted-foreground mb-4 opacity-40" />
-              <h3 className="text-lg font-semibold">No live sessions found</h3>
-              <p className="text-sm text-muted-foreground mt-1 max-w-md mx-auto">
+            <div className="rounded-xl border border-dashed border-[#CBD5E1] bg-white px-4 py-14 text-center">
+              <div className="mx-auto grid size-12 place-items-center rounded-xl bg-[#EFF6FF] text-[#2563EB]">
+                <Layers className="size-6" />
+              </div>
+              <h3 className="mt-4 font-display text-base font-semibold text-[#0F172A]">
+                No live sessions found
+              </h3>
+              <p className="mx-auto mt-1 max-w-md text-sm text-[#64748B]">
                 {searchQuery || selectedLevel !== "All"
                   ? "Try adjusting your search query or filters to find what you are looking for."
                   : "Schedule your first live skill session with Meet integration."}
               </p>
               {!searchQuery && selectedLevel === "All" && (
-                <Button onClick={() => setComposing(true)} className="mt-6 gap-2">
+                <Button
+                  onClick={() => setComposing(true)}
+                  className="mt-6 gap-2 bg-[#2563EB] text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.38)] hover:bg-[#1D4ED8]"
+                >
                   <Plus className="size-4" />
                   <span>Schedule a session</span>
                 </Button>
               )}
             </div>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
               {filteredSessions.map((session) => (
                 <SessionCard
                   key={session.id}
@@ -2687,6 +2759,6 @@ function SessionsPage() {
           onToggleJoinLink={() => handleToggleJoinLink(active.id)}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -86,7 +86,7 @@ import {
 export const Route = createFileRoute("/emails")({
   head: () => ({
     meta: [
-      { title: "Bulk Email Campaigns — Finder" },
+      { title: "Bulk Email Campaigns — Collabbit Pro" },
       {
         name: "description",
         content:

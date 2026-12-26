@@ -107,9 +107,9 @@ export function CandidateProfileScreen({
   }, [onClose]);
 
   return (
-    <div className="fixed inset-0 z-[60] overflow-y-auto bg-background animate-in fade-in duration-200">
+    <div className="fixed inset-x-0 bottom-0 top-16 z-40 overflow-y-auto bg-[#F8FAFC] animate-in fade-in duration-200 lg:left-[250px]">
       {/* Sticky top bar */}
-      <div className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
+      <div className="sticky top-0 z-10 border-b border-border bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 md:px-8">
           <Button variant="ghost" size="icon" aria-label="Close profile" onClick={onClose}>
             <X className="size-4" />

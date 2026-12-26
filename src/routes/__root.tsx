@@ -85,14 +85,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Finder — Hiring & Live Skill Sessions" },
+      { title: "Collabbit Pro — Hiring & Live Skill Sessions" },
       {
         name: "description",
         content:
-          "Finder is a recruitment workspace for internships, jobs and live online skill sessions.",
+          "Collabbit Pro is a recruitment workspace for internships, jobs and live online skill sessions.",
       },
-      { name: "author", content: "Finder" },
-      { property: "og:title", content: "Finder — Hiring & Live Skill Sessions" },
+      { name: "author", content: "Collabbit Pro" },
+      { property: "og:title", content: "Collabbit Pro — Hiring & Live Skill Sessions" },
       {
         property: "og:description",
         content: "Post roles, run live sessions on Meet, and manage every applicant in one place.",

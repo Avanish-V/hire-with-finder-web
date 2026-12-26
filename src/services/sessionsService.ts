@@ -285,7 +285,7 @@ export async function getSessionEnrolledUsers(id: string): Promise<Applicant[]> 
             kind: "Session" as const,
             applied: appliedDate,
             match: 100,
-            stage: "New" as const,
+            stage: "Applied" as const,
             email: item.email || "",
             phone: item.phone || item.phoneNumber || "",
             externalUserId: item.userId,

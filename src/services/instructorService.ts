@@ -36,22 +36,9 @@ export interface UpdateInstructorInput {
   imageUrl?: string | null;
 }
 
-export const DEFAULT_INSTRUCTORS: Instructor[] = [
-  {
-    id: "instr-1",
-    name: "Alex Rivera",
-    bio: "Principal System Architect & Tech Lead with 10+ years experience in distributed cloud systems.",
-    imageUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
-  },
-  {
-    id: "instr-2",
-    name: "Sarah Chen",
-    bio: "Staff Frontend Architect specializing in React, Next.js, and web performance optimization.",
-    imageUrl: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=150&auto=format&fit=crop&q=80",
-  },
-];
+export const DEFAULT_INSTRUCTORS: Instructor[] = [];
 
-let inMemoryInstructors: Instructor[] = [...DEFAULT_INSTRUCTORS];
+let inMemoryInstructors: Instructor[] = [];
 
 function mapBackendInstructor(raw: BackendInstructorPayload): Instructor {
   return {
@@ -73,7 +60,7 @@ export async function getInstructors(): Promise<Instructor[]> {
     const res = await apiRequest("/api/v1/instructors");
     if (res.ok) {
       const data = (await res.json()) as BackendInstructorPayload[];
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         const mapped = data.map(mapBackendInstructor);
         inMemoryInstructors = mapped;
         return mapped;

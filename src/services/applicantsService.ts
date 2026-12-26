@@ -12,6 +12,8 @@ export interface BackendApplicationPayload {
   // ApplicationResponseDto fields from backend
   applicantName?: string;
   applicantEmail?: string;
+  applicantProfileImageUrl?: string | null;
+  applicantResumeUrl?: string | null;
   opportunityId?: string;
   // Legacy / generic fields
   name?: string;
@@ -48,6 +50,33 @@ export interface BackendApplicationPayload {
 let inMemoryApplicants: Applicant[] = [];
 
 /**
+ * Normalizes backend or legacy status strings into one of the canonical Applicant stages.
+ */
+export function normalizeApplicantStage(rawStatus?: string | null): Applicant["stage"] {
+  const key = (rawStatus || "").trim().toUpperCase();
+  switch (key) {
+    case "APPLIED":
+    case "NEW":
+      return "Applied";
+    case "PENDING":
+      return "Pending";
+    case "REVIEWING":
+    case "REVIEWED":
+      return "Reviewing";
+    case "SHORTLISTED":
+      return "Shortlisted";
+    case "SELECTED":
+    case "HIRED":
+    case "INTERVIEW":
+      return "Selected";
+    case "REJECTED":
+      return "Rejected";
+    default:
+      return "Applied";
+  }
+}
+
+/**
  * Maps backend application entity to frontend Applicant type
  */
 export function mapBackendApplication(
@@ -76,7 +105,7 @@ export function mapBackendApplication(
     .slice(0, 2)
     .toUpperCase() || "AP";
 
-  const stage = (raw.stage || raw.status || "New") as Applicant["stage"];
+  const stage = normalizeApplicantStage((raw.stage || raw.status) as string | undefined);
 
   const targetTitle =
     raw.jobs?.title ||
@@ -91,7 +120,7 @@ export function mapBackendApplication(
     id: raw.id || raw._id || `a-${Date.now()}`,
     name: applicantName,
     initials,
-    role: raw.role || raw.qualification || (raw.guest_resume_url ? "Candidate" : "Applicant"),
+    role: raw.role || raw.qualification || (raw.guest_resume_url || raw.applicantResumeUrl ? "Candidate" : "Applicant"),
     target: targetTitle,
     kind: raw.kind || (raw.course_id || raw.session_id ? "Session" : "Job"),
     applied: (raw.appliedAt || raw.applied_at)
@@ -100,6 +129,8 @@ export function mapBackendApplication(
     match: typeof raw.match === "number" ? raw.match : 88,
     stage,
     email: applicantEmail,
+    avatarUrl: raw.applicantProfileImageUrl || null,
+    resumeUrl: raw.applicantResumeUrl || raw.guest_resume_url || null,
     externalUserId:
       raw.externalUserId ||
       raw.user_id ||
@@ -107,7 +138,6 @@ export function mapBackendApplication(
       raw.users?.oauth_provider_id ||
       raw.users?.user_id ||
       raw.applicant_id ||
-      raw.id ||
       null,
   };
 }
@@ -150,7 +180,7 @@ export async function getJobApplicants(jobId: string, jobTitle: string): Promise
     const res = await apiRequest(`/api/jobs/${jobId}/applications`);
     if (res.ok) {
       const data = (await res.json()) as BackendApplicationPayload[];
-      if (Array.isArray(data) && data.length > 0) {
+      if (Array.isArray(data)) {
         return data.map((d) => mapBackendApplication(d, jobTitle));
       }
     }
@@ -189,19 +219,18 @@ export async function updateApplicantStage(
   try {
     const res = await apiRequest(`/api/applications/${id}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status: stage }),
+      body: JSON.stringify({ status: stage.toUpperCase() }),
     });
 
     if (res.ok) {
       inMemoryApplicants = inMemoryApplicants.map((a) => (a.id === id ? { ...a, stage } : a));
       return true;
     }
+    return false;
   } catch {
-    console.debug("Update application status API unavailable, updating locally");
+    console.debug("Update application status API unavailable");
+    return false;
   }
-
-  inMemoryApplicants = inMemoryApplicants.map((a) => (a.id === id ? { ...a, stage } : a));
-  return true;
 }
 
 /**
