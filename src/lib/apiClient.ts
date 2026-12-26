@@ -1,7 +1,7 @@
 import { supabase } from "./supabaseClient";
 import { auth } from "./firebaseClient";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws/";
+const API_URL = import.meta.env.VITE_API_URL || "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws";
 
 export interface User {
   id?: string;
@@ -98,7 +98,7 @@ function buildUrl(endpoint: string): string {
     return endpoint;
   }
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
+  const base = API_URL.replace(/\/+$/, "");
   return `${base}${cleanEndpoint}`;
 }
 

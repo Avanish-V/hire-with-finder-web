@@ -126,8 +126,12 @@ export function PostJobScreen({ job, onClose, onSubmit, onDelete }: PostJobScree
       setCheckingCompany(true);
       try {
         const token = getAuthToken();
+        const apiBase = (
+          import.meta.env.VITE_API_URL ||
+          "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws"
+        ).replace(/\/+$/, "");
         const response = await fetch(
-          `${import.meta.env.VITE_API_URL || "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws/"}/api/company/profile`,
+          `${apiBase}/api/company/profile`,
           {
             method: "GET",
             headers: {

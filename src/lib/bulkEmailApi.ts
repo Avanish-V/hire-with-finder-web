@@ -1,13 +1,13 @@
 import { apiRequest, getFreshAuthToken } from "./apiClient";
 
-const API_URL = import.meta.env.VITE_API_URL || "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws/";
+const API_URL = import.meta.env.VITE_API_URL || "https://bmo6sd3nhbgp4akoqmgoamd3ja0cmyyn.lambda-url.ap-south-1.on.aws";
 
 function buildUrl(endpoint: string): string {
   if (endpoint.startsWith("http://") || endpoint.startsWith("https://")) {
     return endpoint;
   }
   const cleanEndpoint = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
-  const base = API_URL.endsWith("/") ? API_URL.slice(0, -1) : API_URL;
+  const base = API_URL.replace(/\/+$/, "");
   return `${base}${cleanEndpoint}`;
 }
 
